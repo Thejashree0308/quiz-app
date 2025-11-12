@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tech-App — All-in-One Quiz</title>
+<style>
+  :root{
+    --bg-1:#2a0b47; /* deep purple */
+    --bg-2:#082145; /* dark blue */
+    --panel: rgba(255,255,255,0.06);
+    --glass: rgba(255,255,255,0.04);
+    --accent:#ffd700; /* vivid gold */
+    --accent-2:#00ffea; /* vivid cyan */
+    --button-bg:#ffd700;
+    --muted:#d0cfe3;
+    --danger:#ff6b6b;
+    --success:#38d39f;
+    --radius:14px;
+    --glass-border: rgba(255,255,255,0.06);
+  }
+
+  *{box-sizing:border-box;font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial;}
+  html,body{height:100%;margin:0;background:linear-gradient(135deg,var(--bg-1),var(--bg-2));color:var(--muted);}
+  .app{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+  .card{
+    width:100%;max-width:1100px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:20px;padding:18px;border:1px solid var(--glass-border);box-shadow:0 12px 40px rgba(0,0,0,0.6);display:grid;grid-template-columns:320px 1fr;gap:18px;
+  }
+
+  /* left menu / profile */
+  .sidebar{padding:12px;border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:12px;align-items:center}
+  .logo{font-weight:800;color:var(--accent);font-size:20px}
+  .pfp{width:110px;height:110px;border-radius:999px;background:linear-gradient(135deg,var(--bg-2),var(--bg-1));display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--accent-2);overflow:hidden;border:3px solid rgba(255,255,255,0.06)}
+  .username{font-weight:700;margin-top:8px}
+  .menu{margin-top:6px;width:100%;display:flex;flex-direction:column;gap:8px}
+  .menu button{background:transparent;border:1px solid var(--glass-border);color:var(--muted);padding:8px;border-radius:10px;cursor:pointer;text-align:left;padding-left:12px}
+  .small{font-size:13px;color:#c9c7df}
+  .muted{color:#bfbdda;font-size:13px}
+  .top-actions{display:flex;gap:8px;margin-top:6px}
+  .btn{background:var(--button-bg);color:#2b0b4b;padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+  .outline{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:10px;color:var(--muted)}
+  input,select,textarea{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:10px;color:var(--muted);width:100%}
+  label{font-size:13px;color:var(--muted);margin-bottom:4px;display:block}
+
+  /* main area */
+  .main{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.01));min-height:520px;position:relative}
+  .header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+  .title{font-size:20px;color:var(--accent)}
+  .small-muted{color:#cfcbe3;font-size:13px}
+  .section{background:var(--glass);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);margin-bottom:12px}
+  .flex{display:flex;gap:8px;align-items:center}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:14px;color:var(--muted)}
+  .center{text-align:center}
+  .chip{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-weight:700;color:var(--accent-2)}
+  .notice{padding:8px;border-radius:8px;background:linear-gradient(90deg,rgba(0,255,234,0.04), rgba(255,215,0,0.03));color:var(--muted);font-size:13px}
+
+  .question-editor{display:flex;flex-direction:column;gap:8px}
+  .options-list{display:flex;flex-direction:column;gap:6px}
+  .option-row{display:flex;gap:8px;align-items:center}
+  .option-row input[type=text]{flex:1}
+  .right-checkbox{accent:var(--accent-2)}
+
+  .quiz-area{display:flex;flex-direction:column;gap:12px}
+  .join-area input{width:auto}
+  .copy-btn{background:transparent;border:1px dashed rgba(255,255,255,0.06);padding:8px;border-radius:8px;cursor:pointer;color:var(--accent-2)}
+
+  .leaderboard{max-height:220px;overflow:auto}
+  .success{color:var(--success);font-weight:700}
+  .error{color:var(--danger);font-weight:700}
+
+  /* responsive */
+  @media (max-width:980px){
+    .card{grid-template-columns:1fr; padding:12px}
+    .sidebar{order:2;flex-direction:row;gap:8px;padding:8px;justify-content:space-between}
+    .pfp{width:72px;height:72px;font-size:28px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card" id="appCard" role="application" aria-label="Tech app">
+    <!-- LEFT -->
+    <div class="sidebar" id="leftPanel">
+      <div style="width:100%;display:flex;align-items:center;justify-content:space-between">
+        <div class="logo">Tech-App</div>
+        <div class="small-muted">SDC 2025</div>
+      </div>
+
+      <div class="pfp" id="pfpPreview">👤</div>
+      <div class="username" id="displayName">Guest</div>
+      <div class="muted" id="displayEmail">Not signed in</div>
+
+      <div style="width:100%" class="menu" id="menuButtons">
+        <!-- menu buttons inserted by JS -->
+      </div>
+
+      <div class="top-actions" style="width:100%">
+        <button class="btn" id="actionHost">Host a quiz</button>
+        <button class="outline" id="actionJoin">Join a quiz</button>
+      </div>
+
+      <div style="width:100%" class="small-muted" id="sessionInfo">No session</div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="main" id="mainPanel">
+      <!-- sign-in flow or app area -->
+      <div class="header">
+        <div>
+          <div class="title">Welcome to Tech-App</div>
+          <div class="small-muted">Sign up or sign in to start or join quizzes</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="small-muted">Theme:</div>
+          <div class="chip">Dark Purple · Blue</div>
+        </div>
+      </div>
+
+      <div id="contentArea">
+        <!-- dynamic UI -->
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------
+  Simple single-file Quiz app
+  - Sign-up / Login with phone + OTP (simulated)
+  - Host/Join quiz with 6-digit code
+  - Host options: team mode, max team size, questions, points, timers
+  - Joiners can join as individual or team
+  - Uses localStorage for syncing across tabs
+  - Works across tabs on same origin (local file may behave differently in some browsers)
+--------------------------- */
+
+const UI = {
+  left: document.getElementById('leftPanel'),
+  pfp: document.getElementById('pfpPreview'),
+  displayName: document.getElementById('displayName'),
+  displayEmail: document.getElementById('displayEmail'),
+  menu: document.getElementById('menuButtons'),
+  actionHost: document.getElementById('actionHost'),
+  actionJoin: document.getElementById('actionJoin'),
+  content: document.getElementById('contentArea'),
+  sessionInfo: document.getElementById('sessionInfo')
+};
+
+const store = {
+  // users keyed by username
+  users: JSON.parse(localStorage.getItem('ta_users')||'{}'),
+  // quizzes keyed by code
+  quizzes: JSON.parse(localStorage.getItem('ta_quizzes')||'{}'),
+  // current signed-in username
+  currentUser: localStorage.getItem('ta_currentUser') || null
+};
+
+function saveAll(){
+  localStorage.setItem('ta_users', JSON.stringify(store.users));
+  localStorage.setItem('ta_quizzes', JSON.stringify(store.quizzes));
+  if(store.currentUser) localStorage.setItem('ta_currentUser', store.currentUser);
+  else localStorage.removeItem('ta_currentUser');
+  // trigger update for other tabs
+  localStorage.setItem('ta_lastSync', Date.now());
+}
+
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+// ---------- helper UI ----------
+function setProfile(user){
+  if(!user){ UI.pfp.innerText='👤'; UI.displayName.textContent='Guest'; UI.displayEmail.textContent='Not signed in'; UI.sessionInfo.textContent='No session'; UI.menu.innerHTML=''; return; }
+  UI.pfp.innerHTML = user.pfp || '👤';
+  UI.displayName.textContent = user.displayName || user.username;
+  UI.displayEmail.textContent = user.phone || user.username;
+  UI.sessionInfo.textContent = `Signed in as ${user.username}`;
+  // menu
+  UI.menu.innerHTML = '';
+  const btnProfile = document.createElement('button'); btnProfile.innerText='Edit profile'; btnProfile.onclick=()=> showProfileEditor();
+  const btnSignout = document.createElement('button'); btnSignout.innerText='Sign out'; btnSignout.onclick=()=> signOut();
+  UI.menu.appendChild(btnProfile); UI.menu.appendChild(btnSignout);
+}
+
+// ---------- auth flows ----------
+function renderAuth(){
+  UI.content.innerHTML = `
+    <div class="section">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:230px">
+          <label>Phone number</label>
+          <input id="phoneInput" placeholder="+91 9876543210" />
+        </div>
+        <div style="min-width:220px">
+          <label>Username (create)</label>
+          <input id="usernameInput" placeholder="username or team name"/>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" id="sendOtpBtn">Send OTP</button>
+        <button class="outline" id="gotoLogin">Already have account / Login</button>
+      </div>
+
+      <div id="otpArea" style="display:none;margin-top:12px">
+        <label>Enter OTP</label>
+        <input id="otpInput" placeholder="6-digit code"/>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="verifyOtpBtn">Verify & Finish Signup</button>
+          <button class="outline" id="resendOtpBtn">Resend</button>
+        </div>
+        <div id="otpNote" class="small-muted" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="section small-muted">
+      Signing up stores a local account in your browser. OTP is simulated for this demo.
+    </div>
+  `;
+
+  const phoneInput = document.getElementById('phoneInput');
+  const usernameInput = document.getElementById('usernameInput');
+  const sendOtpBtn = document.getElementById('sendOtpBtn');
+  const otpArea = document.getElementById('otpArea');
+  const otpInput = document.getElementById('otpInput');
+  const verifyOtpBtn = document.getElementById('verifyOtpBtn');
+  const otpNote = document.getElementById('otpNote');
+  const resendOtpBtn = document.getElementById('resendOtpBtn');
+  let currentOtp=null; let otpExpires=0; let tmpPhone='', tmpUsername='';
+
+  sendOtpBtn.onclick = ()=>{
+    const phone = phoneInput.value.trim(); const username = usernameInput.value.trim() || ('user'+Math.floor(Math.random()*9999));
+    if(!phone.match(/[0-9\+\-\s]{7,}/)){ alert('Enter a valid phone number'); return; }
+    tmpPhone=phone; tmpUsername=username;
+    currentOtp = (''+Math.floor(100000 + Math.random()*900000));
+    otpExpires = Date.now() + 2*60*1000;
+    otpArea.style.display='block';
+    otpNote.innerText = `OTP (simulated): ${currentOtp} — expires in 2 min.`;
+    // store OTP temporarily in sessionStorage
+    sessionStorage.setItem('ta_otp', JSON.stringify({otp:currentOtp, phone, username, expires:otpExpires}));
+  };
+
+  verifyOtpBtn.onclick = ()=>{
+    const otpVal = otpInput.value.trim();
+    const s = sessionStorage.getItem('ta_otp'); if(!s){ alert('No OTP sent.'); return; }
+    const obj = JSON.parse(s);
+    if(Date.now() > obj.expires){ alert('OTP expired. Please resend.'); return; }
+    if(otpVal !== obj.otp){ alert('Wrong OTP'); return; }
+    // create user
+    const username = obj.username || ('user'+Math.floor(Math.random()*9999));
+    if(store.users[username]){ alert('Username exists — choose another'); return; }
+    const newUser = { username, phone: obj.phone, displayName: username, pfp: null, createdAt: Date.now() };
+    store.users[username] = newUser;
+    store.currentUser = username;
+    saveAll();
+    sessionStorage.removeItem('ta_otp');
+    renderApp();
+    alert('Signup complete — you are now signed in.');
+  };
+
+  resendOtpBtn.onclick = ()=> {
+    sessionStorage.removeItem('ta_otp'); sendOtpBtn.click();
+  };
+
+  document.getElementById('gotoLogin').onclick = ()=> renderLogin();
+}
+
+function renderLogin(){
+  UI.content.innerHTML = `
+    <div class="section">
+      <label>Username</label>
+      <input id="loginUser" />
+      <label>Password (ignored in demo)</label>
+      <input id="loginPass" placeholder="(no real password for demo)"/>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" id="loginBtn">Sign in</button>
+        <button class="outline" id="gotoSignup">Sign up</button>
+      </div>
+      <div class="small-muted" style="margin-top:8px">This demo stores accounts locally; password is not validated.</div>
+    </div>
+  `;
+  document.getElementById('loginBtn').onclick = ()=>{
+    const u = document.getElementById('loginUser').value.trim();
+    if(!u || !store.users[u]){ alert('No such user. Please sign up.'); return; }
+    store.currentUser = u; saveAll(); renderApp();
+  };
+  document.getElementById('gotoSignup').onclick = ()=> renderAuth();
+}
+
+function signOut(){
+  if(confirm('Sign out?')){ store.currentUser = null; saveAll(); renderApp(); }
+}
+
+function showProfileEditor(){
+  const user = store.users[store.currentUser];
+  UI.content.innerHTML = `
+    <div class="section">
+      <label>Display name</label>
+      <input id="editName" value="${escapeHtml(user.displayName||'')}" />
+      <label>Upload profile picture (small)</label>
+      <input id="pfpFile" type="file" accept="image/*"/>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="saveProfile">Save</button>
+        <button class="outline" id="cancelProfile">Cancel</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('cancelProfile').onclick = ()=> renderApp();
+  document.getElementById('saveProfile').onclick = ()=>{
+    const name = document.getElementById('editName').value.trim();
+    const f = document.getElementById('pfpFile').files[0];
+    if(f){
+      const reader = new FileReader();
+      reader.onload = e=>{
+        store.users[store.currentUser].pfp = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover">`;
+        if(name) store.users[store.currentUser].displayName = name;
+        saveAll(); renderApp();
+      };
+      reader.readAsDataURL(f);
+    } else {
+      if(name) store.users[store.currentUser].displayName = name;
+      saveAll(); renderApp();
+    }
+  };
+}
+
+// ---------- host flow ----------
+UI.actionHost.onclick = ()=> {
+  if(!store.currentUser){ if(confirm('Sign in first?')) renderAuth(); return; }
+  renderHostSetup();
+};
+
+function renderHostSetup(){
+  UI.content.innerHTML = `
+    <div class="section">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="flex:1">
+          <label>Quiz title</label>
+          <input id="quizTitle" placeholder="e.g., Tech Sprint"/>
+        </div>
+        <div style="width:140px">
+          <label>Team mode?</label>
+          <select id="teamMode"><option value="no">No (individuals)</option><option value="yes">Yes (teams)</option></select>
+        </div>
+        <div style="width:160px">
+          <label>Max people / team</label>
+          <input id="teamSize" type="number" value="3" min="1"/>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="question-editor">
+        <h3 style="color:var(--accent)">Questions</h3>
+        <div id="questionsList" class="options-list"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="addQ">Add question</button>
+          <button class="outline" id="generateCode">Generate & Save quiz</button>
+        </div>
+        <div id="hostNotice" class="small-muted" style="margin-top:10px"></div>
+      </div>
+    </div>
+  `;
+
+  const qList = document.getElementById('questionsList');
+  const questionsLocal = [];
+
+  function redraw(){
+    qList.innerHTML = '';
+    questionsLocal.forEach((q,i)=>{
+      const node = document.createElement('div'); node.className='option-row';
+      node.style.flexDirection='column'; node.style.alignItems='stretch';
+      node.innerHTML = `
+        <label>Q${i+1}</label>
+        <input type="text" class="q-text" placeholder="Question text" value="${escapeHtml(q.text||'')}" />
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <label style="width:110px">Points</label>
+          <input type="number" class="q-points" min="0" value="${q.points||10}" style="width:90px"/>
+          <label style="width:110px">Timer (s)</label>
+          <input type="number" class="q-timer" min="0" value="${q.time||15}" style="width:90px"/>
+          <button class="outline removeQ" data-i="${i}">Remove</button>
+        </div>
+        <div style="margin-top:8px">
+          <label>Options (check right ones)</label>
+          <div class="options" data-i="${i}"></div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button class="btn addOpt" data-i="${i}">Add option</button>
+            <button class="outline clearOpts" data-i="${i}">Clear options</button>
+          </div>
+        </div>
+        <hr style="margin:8px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)"/>
+      `;
+      qList.appendChild(node);
+
+      // populate options
+      const optsDiv = node.querySelector('.options');
+      q.options.forEach((opt,j)=>{
+        const r = document.createElement('div'); r.className='option-row';
+        r.innerHTML = `
+          <input type="text" class="opt-text" value="${escapeHtml(opt.text||'')}" />
+          <label style="display:flex;align-items:center;gap:8px"><input class="right-checkbox" type="checkbox" ${opt.correct? 'checked':''}/> Right</label>
+          <button class="outline removeOpt" data-i="${i}" data-j="${j}">Remove</button>
+        `;
+        optsDiv.appendChild(r);
+      });
+    });
+
+    // bind events
+    document.querySelectorAll('.addOpt').forEach(b=>{
+      b.onclick = e=>{
+        const i = +b.dataset.i; questionsLocal[i].options.push({text:'Option', correct:false}); redraw();
+      };
+    });
+    document.querySelectorAll('.removeOpt').forEach(b=>{
+      b.onclick = e=>{
+        const i = +b.dataset.i, j = +b.dataset.j; questionsLocal[i].options.splice(j,1); redraw();
+      };
+    });
+    document.querySelectorAll('.removeQ').forEach(b=>{
+      b.onclick = e=>{
+        const i = +b.dataset.i; questionsLocal.splice(i,1); redraw();
+      };
+    });
+    document.querySelectorAll('.clearOpts').forEach(b=>{
+      b.onclick = e=>{
+        const i = +b.dataset.i; questionsLocal[i].options = []; redraw();
+      };
+    });
+    // sync text inputs to data
+    document.querySelectorAll('.q-text').forEach((el,idx)=>{
+      el.oninput = ()=>{ questionsLocal[idx].text = el.value; };
+    });
+    document.querySelectorAll('.q-points').forEach((el,idx)=>{
+      el.oninput = ()=>{ questionsLocal[idx].points = Number(el.value||0); };
+    });
+    document.querySelectorAll('.q-timer').forEach((el,idx)=>{
+      el.oninput = ()=>{ questionsLocal[idx].time = Number(el.value||0); };
+    });
+    document.querySelectorAll('.opt-text').forEach((el,idx)=>{
+      // need to find option indices: flatten mapping
+      // simple approach: re-read all options into data model
+      el.oninput = ()=> {
+        // rebuild
+        const allOpts = document.querySelectorAll('.options');
+        allOpts.forEach((optDiv,i)=>{
+          const optionEls = optDiv.querySelectorAll('.opt-text');
+          optionEls.forEach((ot,j)=>{
+            questionsLocal[i].options[j].text = ot.value;
+          });
+          const checkEls = optDiv.querySelectorAll('.right-checkbox');
+          checkEls.forEach((ch,k)=> questionsLocal[i].options[k].correct = ch.checked);
+        });
+      };
+    });
+    document.querySelectorAll('.right-checkbox').forEach(ch=>{
+      ch.onchange = ()=> { /* handled by opt-text handler above on input */ };
+    });
+  }
+
+  document.getElementById('addQ').onclick = ()=>{
+    questionsLocal.push({text:'New question', options:[{text:'Option 1', correct:true},{text:'Option 2', correct:false}], points:10, time:15});
+    redraw();
+  };
+
+  document.getElementById('generateCode').onclick = ()=>{
+    const title = document.getElementById('quizTitle').value.trim() || 'Untitled Quiz';
+    const teamMode = document.getElementById('teamMode').value === 'yes';
+    const maxTeamSize = Math.max(1, parseInt(document.getElementById('teamSize').value||3));
+    if(questionsLocal.length===0){ alert('Add at least one question'); return; }
+    // validate each question has at least 1 option
+    for(const q of questionsLocal){
+      if(!q.options || q.options.length===0){ alert('Each question needs at least 1 option'); return; }
+    }
+    let code = gen6();
+    while(store.quizzes[code]) code = gen6();
+    const quizObj = {
+      code, title, host: store.currentUser, teamMode, maxTeamSize,
+      questions: questionsLocal.map(q=>({
+        id: uid(), text: q.text, options: q.options.map(o=>({id: uid(), text:o.text, correct: !!o.correct})),
+        points: q.points||0, time: q.time||15
+      })),
+      createdAt: Date.now(),
+      participants: [], // {id, name, members:[], score, currentQIndex, answers:[]}
+      status: 'waiting', // waiting | running | finished
+      currentQuestionIndex: 0,
+      startedAt: null,
+      history: []
+    };
+    store.quizzes[code]=quizObj; saveAll();
+    renderHostManage(code);
+  };
+}
+
+function gen6(){ return (''+Math.floor(100000 + Math.random()*900000)); }
+
+// ---------- host manage ----------
+function renderHostManage(code){
+  const quiz = store.quizzes[code];
+  UI.content.innerHTML = `
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="title">${escapeHtml(quiz.title)}</div>
+          <div class="small-muted">Code: <span class="chip" id="roomCode">${quiz.code}</span></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="shareBtn">Share / Copy code</button>
+          <button class="outline" id="startBtn">${quiz.status==='running'?'Running':'Start quiz'}</button>
+        </div>
+      </div>
+      <div style="margin-top:12px" class="flex small-muted">
+        <div>Team mode: <strong style="color:var(--accent-2);margin-left:6px">${quiz.teamMode? 'Yes':'No'}</strong></div>
+        <div>Max / team: <strong style="color:var(--accent-2);margin-left:6px">${quiz.maxTeamSize}</strong></div>
+        <div>Questions: <strong style="color:var(--accent-2);margin-left:6px">${quiz.questions.length}</strong></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3 style="color:var(--accent)">Participants</h3>
+      <div id="participantsList" class="leaderboard"></div>
+    </div>
+
+    <div class="section">
+      <h3 style="color:var(--accent)">Quiz Controls</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="outline" id="advanceQ">Advance question</button>
+        <button class="outline" id="endQuiz">End quiz</button>
+      </div>
+      <div id="hostLog" style="margin-top:8px"></div>
+    </div>
+  `;
+
+  document.getElementById('shareBtn').onclick = async ()=>{
+    const txt = `Join my quiz: code ${quiz.code}`;
+    try{
+      if(navigator.share){ await navigator.share({title:'Quiz code', text:txt}); }
+      await navigator.clipboard.writeText(txt);
+      alert('Quiz code copied to clipboard!');
+    }catch(e){ alert('Copied to clipboard (or use manual): '+txt); }
+  };
+
+  function refreshParticipants(){
+    const container = document.getElementById('participantsList');
+    container.innerHTML = '';
+    const participants = store.quizzes[code].participants || [];
+    if(participants.length===0){ container.innerHTML = '<div class="small-muted">No participants yet</div>'; return; }
+    participants.forEach((p,idx)=>{
+      const el = document.createElement('div'); el.style.display='flex'; el.style.justifyContent='space-between'; el.style.padding='6px';
+      el.innerHTML = `<div>${idx+1}. <strong style="color:var(--accent-2)">${escapeHtml(p.name)}</strong> ${p.members? ' (team size:'+p.members.length+')':''}</div><div>Score: <strong>${p.score||0}</strong></div>`;
+      container.appendChild(el);
+    });
+  }
+
+  document.getElementById('startBtn').onclick = ()=>{
+    if(store.quizzes[code].status==='running'){ alert('Quiz already running'); return; }
+    store.quizzes[code].status='running';
+    store.quizzes[code].startedAt = Date.now();
+    store.quizzes[code].currentQuestionIndex = 0;
+    // reset participants scores
+    store.quizzes[code].participants.forEach(p=>{ p.score = 0; p.currentQIndex = 0; p.answers = []; });
+    saveAll(); refreshParticipants(); logHost('Quiz started');
+  };
+
+  document.getElementById('advanceQ').onclick = ()=>{
+    const qidx = store.quizzes[code].currentQuestionIndex;
+    if(qidx >= store.quizzes[code].questions.length - 1){ alert('Last question.'); return; }
+    store.quizzes[code].currentQuestionIndex = qidx+1;
+    saveAll(); logHost(`Advanced to question ${qidx+2}`);
+  };
+  document.getElementById('endQuiz').onclick = ()=>{
+    store.quizzes[code].status='finished'; saveAll(); logHost('Quiz ended');
+  };
+
+  function logHost(msg){
+    const el = document.getElementById('hostLog');
+    const ts = new Date().toLocaleTimeString();
+    el.innerHTML = `<div class="small-muted">[${ts}] ${escapeHtml(msg)}</div>` + el.innerHTML;
+  }
+
+  refreshParticipants();
+  // live-refresh for host view
+  const interval = setInterval(()=> {
+    const q = store.quizzes[code];
+    if(!q){ clearInterval(interval); return; }
+    refreshParticipants();
+    document.getElementById('startBtn').innerText = q.status==='running'?'Running':'Start quiz';
+  }, 1200);
+}
+
+// ---------- join flow ----------
+UI.actionJoin.onclick = ()=> {
+  if(!store.currentUser){ if(confirm('Sign in first?')) renderAuth(); return; }
+  renderJoin();
+};
+
+function renderJoin(){
+  UI.content.innerHTML = `
+    <div class="section join-area">
+      <label>Enter 6-digit room code</label>
+      <input id="roomInput" placeholder="e.g., 123456" />
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="joinRoomBtn">Join</button>
+        <button class="outline" id="listRooms">List public rooms</button>
+      </div>
+      <div id="joinInfo" class="small-muted" style="margin-top:8px"></div>
+      <div style="margin-top:12px" id="roomDetails"></div>
+    </div>
+  `;
+
+  document.getElementById('joinRoomBtn').onclick = ()=> {
+    const code = document.getElementById('roomInput').value.trim();
+    joinRoom(code);
+  };
+  document.getElementById('listRooms').onclick = ()=> {
+    const keys = Object.keys(store.quizzes);
+    if(keys.length===0) alert('No available quizzes.');
+    else alert('Codes: '+keys.join(', '));
+  };
+}
+
+function joinRoom(code){
+  if(!code || !store.quizzes[code]){ alert('No such room'); return; }
+  const quiz = store.quizzes[code];
+  // if team mode allowed, ask whether join as team or individual
+  UI.content.innerHTML = `
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="title">${escapeHtml(quiz.title)}</div>
+          <div class="small-muted">Code: <span class="chip">${quiz.code}</span></div>
+        </div>
+        <div>${quiz.status==='running'? '<span class="success">Running</span>':'<span class="small-muted">Waiting</span>'}</div>
+      </div>
+
+      <div style="margin-top:10px">
+        <label>Your display name</label>
+        <input id="joinName" value="${escapeHtml(store.users[store.currentUser].displayName||store.currentUser)}" />
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Join as</label>
+        <select id="joinAs">
+          <option value="ind">Individual</option>
+          <option value="team">Team</option>
+        </select>
+      </div>
+
+      <div id="teamOptions" style="display:none;margin-top:8px">
+        <label>Team members (comma-separated names) — max ${quiz.maxTeamSize}</label>
+        <input id="teamMembers" placeholder="Alice,Bob"/>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn" id="confirmJoinBtn">Confirm join</button>
+        <button class="outline" id="backToJoin">Back</button>
+      </div>
+
+    </div>
+  `;
+  const joinAs = document.getElementById('joinAs');
+  joinAs.onchange = ()=> {
+    document.getElementById('teamOptions').style.display = joinAs.value==='team' ? 'block':'none';
+  };
+  document.getElementById('backToJoin').onclick = ()=> renderJoin();
+  document.getElementById('confirmJoinBtn').onclick = ()=>{
+    const name = document.getElementById('joinName').value.trim() || store.currentUser;
+    const as = joinAs.value;
+    let members = [];
+    if(as==='team'){
+      const text = document.getElementById('teamMembers').value.trim();
+      if(!text){ alert('Enter member names'); return; }
+      members = text.split(',').map(s=>s.trim()).filter(Boolean);
+      if(members.length > quiz.maxTeamSize){ alert('Exceeds max team size'); return; }
+    }
+    // add to participants
+    const part = { id: uid(), name, members, score:0, currentQIndex:0, answers:[] , joinedAt: Date.now() };
+    // if already joined, update
+    const exists = quiz.participants.find(p=>p.name===name);
+    if(exists){ alert('Already joined with this name'); return; }
+    quiz.participants.push(part);
+    store.quizzes[code]=quiz; saveAll();
+    // now navigate to participant view
+    renderParticipantView(code, part.id);
+  };
+}
+
+// ---------- participant view (for joiner) ----------
+function renderParticipantView(code, participantId){
+  const quiz = store.quizzes[code];
+  const part = quiz.participants.find(p=>p.id===participantId);
+  if(!part){ alert('Participant not found in room'); renderJoin(); return; }
+
+  UI.content.innerHTML = `
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="title">${escapeHtml(quiz.title)}</div>
+          <div class="small-muted">Code: <span class="chip">${quiz.code}</span></div>
+        </div>
+        <div>${quiz.status==='running'? '<span class="success">Running</span>':'<span class="small-muted">Waiting for host</span>'}</div>
+      </div>
+
+      <div id="questionArea" style="margin-top:12px"></div>
+
+      <div style="margin-top:12px" class="small-muted">
+        Your name: <strong>${escapeHtml(part.name)}</strong> ${part.members ? ` — team members: ${escapeHtml(part.members.join(', '))}` : ''}
+      </div>
+
+      <div style="margin-top:12px">
+        <button class="outline" id="leaveBtn">Leave quiz</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('leaveBtn').onclick = ()=>{
+    if(!confirm('Leave quiz?')) return;
+    const q = store.quizzes[code];
+    q.participants = q.participants.filter(p=>p.id!==participantId);
+    store.quizzes[code]=q; saveAll(); renderJoin();
+  };
+
+  // poll for quiz state and render current question
+  let lastQIndex = -1;
+  const poll = setInterval(()=> {
+    const latest = JSON.parse(localStorage.getItem('ta_quizzes')||'{}')[code];
+    if(!latest){ clearInterval(poll); alert('Quiz removed'); renderJoin(); return; }
+    // update local data
+    store.quizzes[code]=latest;
+    const qObj = store.quizzes[code];
+    const p = qObj.participants.find(x=>x.id===participantId);
+    if(!p){ clearInterval(poll); alert('You were removed'); renderJoin(); return; }
+    // if quiz is finished
+    if(qObj.status==='finished'){ renderParticipantFinished(qObj, p); clearInterval(poll); return; }
+    // render question if running
+    if(qObj.status==='running'){
+      if(qObj.currentQuestionIndex !== lastQIndex){
+        lastQIndex = qObj.currentQuestionIndex;
+        renderQuestionForParticipant(qObj, p);
+      } else {
+        // keep time updated (if started)
+        const area = document.getElementById('questionArea');
+        if(area) updateTimeLeft(area, qObj);
+      }
+    } else {
+      // waiting
+      const area = document.getElementById('questionArea');
+      if(area) area.innerHTML = `<div class="notice">Waiting for host to start the quiz. Refreshing...</div>`;
+    }
+  }, 900);
+}
+
+function updateTimeLeft(area, qObj){
+  const idx = qObj.currentQuestionIndex;
+  const q = qObj.questions[idx];
+  // show remaining time if startedAt set
+  const startedAt = qObj.startedAt || qObj.startedAt || Date.now();
+  // we rely on host to move question index; here we show a timer based on q.time (best effort)
+  // find container element with data-start
+  const tEl = area.querySelector('.timeLeft');
+  // naive countdown not synchronized with host: just display q.time
+  if(tEl) tEl.textContent = `Time: ${q.time}s`;
+}
+
+function renderQuestionForParticipant(qObj, p){
+  const idx = qObj.currentQuestionIndex;
+  const q = qObj.questions[idx];
+  const area = document.getElementById('questionArea');
+  area.innerHTML = `
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><strong>Q${idx+1}:</strong> ${escapeHtml(q.text)}</div>
+        <div class="small-muted timeLeft">Time: ${q.time}s</div>
+      </div>
+      <div style="margin-top:10px" id="optionsArea"></div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn" id="submitAns">Submit answer</button> <button class="outline" id="skipBtn">Skip</button></div>
+      <div id="qMsg" style="margin-top:10px"></div>
+    </div>
+  `;
+  const optionsArea = document.getElementById('optionsArea');
+  // if multiple corrects, allow multiple selection
+  const multi = q.options.filter(o=>o.correct).length > 1;
+  q.options.forEach((opt,i)=>{
+    const oRow = document.createElement('div'); oRow.style.display='flex'; oRow.style.gap='8px'; oRow.style.alignItems='center'; oRow.style.marginTop='6px';
+    const input = document.createElement('input'); input.type = multi ? 'checkbox':'radio'; input.name='opt'; input.value = opt.id;
+    const label = document.createElement('div'); label.innerHTML = escapeHtml(opt.text);
+    oRow.appendChild(input); oRow.appendChild(label); optionsArea.appendChild(oRow);
+  });
+
+  document.getElementById('submitAns').onclick = ()=>{
+    const selectedEls = Array.from(optionsArea.querySelectorAll('input:checked'));
+    if(selectedEls.length===0){ document.getElementById('qMsg').innerHTML = '<div class="error">Select at least one option</div>'; return; }
+    // compute score for this question locally, then push to shared store
+    const selectedIds = selectedEls.map(s=>s.value);
+    // check correctness
+    const correctIds = q.options.filter(o=>o.correct).map(o=>o.id);
+    // scoring: exact match -> full points; partial credit allowed: points * (correct selected / total correct) - wrong chosen penalty 0
+    const numCorrectSelected = selectedIds.filter(s=>correctIds.includes(s)).length;
+    const pts = q.points || 0;
+    const partial = Math.max(0, (numCorrectSelected / correctIds.length)) * pts;
+    const scoreToAdd = Math.round(partial);
+    // update store in atomic way (re-read quizzes from localStorage)
+    const all = JSON.parse(localStorage.getItem('ta_quizzes')||'{}');
+    const up = all[qObj.code];
+    if(!up){ alert('Quiz not found'); return; }
+    const par = up.participants.find(x=>x.id===p.id);
+    if(!par){ alert('Participant not found'); return; }
+    // only allow answering once per question
+    if(par.answers && par.answers.find(a=>a.qid===q.id)){ document.getElementById('qMsg').innerHTML='<div class="small-muted">Already answered this question</div>'; return; }
+    par.answers = par.answers || [];
+    par.answers.push({qid:q.id, selected:selectedIds, gained:scoreToAdd});
+    par.score = (par.score||0) + scoreToAdd;
+    // save back
+    // replace participant
+    up.participants = up.participants.map(x=> x.id===par.id? par : x);
+    localStorage.setItem('ta_quizzes', JSON.stringify({...JSON.parse(localStorage.getItem('ta_quizzes')||'{}'), [qObj.code]: up}));
+    // visual feedback
+    document.getElementById('qMsg').innerHTML = `<div class="success">Submitted — +${scoreToAdd} points</div>`;
+  };
+
+  document.getElementById('skipBtn').onclick = ()=> {
+    document.getElementById('qMsg').innerHTML = `<div class="small-muted">Skipped</div>`;
+  };
+}
+
+function renderParticipantFinished(qObj, p){
+  UI.content.innerHTML = `
+    <div class="section">
+      <h3 style="color:var(--accent)">Quiz finished</h3>
+      <div class="small-muted">Your score: <strong>${p.score||0}</strong></div>
+      <div style="margin-top:8px">
+        <h4>Leaderboard</h4>
+        <div id="finalLb" class="leaderboard"></div>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn" id="backHome">Back to Home</button>
+      </div>
+    </div>
+  `;
+  const lb = document.getElementById('finalLb');
+  const parts = qObj.participants.slice().sort((a,b)=> (b.score||0)-(a.score||0));
+  lb.innerHTML = parts.map((p,i)=> `<div style="display:flex;justify-content:space-between;padding:6px"><div>${i+1}. ${escapeHtml(p.name)}</div><div>${p.score||0}</div></div>`).join('');
+  document.getElementById('backHome').onclick = ()=> renderApp();
+}
+
+// ---------- landing / main app ----------
+function renderApp(){
+  // refresh store from localStorage
+  store.users = JSON.parse(localStorage.getItem('ta_users')||'{}');
+  store.quizzes = JSON.parse(localStorage.getItem('ta_quizzes')||'{}');
+  store.currentUser = localStorage.getItem('ta_currentUser') || store.currentUser;
+  setProfile(store.currentUser ? store.users[store.currentUser] : null);
+
+  UI.content.innerHTML = `
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><h2 style="margin:0;color:var(--accent)">Dashboard</h2><div class="small-muted">Create or join quizzes — view your hosted quizzes</div></div>
+        <div class="small-muted">Signed in: ${store.currentUser ? escapeHtml(store.currentUser) : 'No'}</div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px">
+          <div class="section">
+            <h4 style="margin:0">Your hosted quizzes</h4>
+            <div id="hostedList" class="leaderboard" style="margin-top:8px"></div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:260px">
+          <div class="section">
+            <h4 style="margin:0">Available quizzes</h4>
+            <div id="availList" class="leaderboard" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  const hostedList = document.getElementById('hostedList');
+  const availList = document.getElementById('availList');
+  hostedList.innerHTML=''; availList.innerHTML='';
+  Object.values(store.quizzes).filter(q=> q.host === store.currentUser).forEach(q=>{
+    const el = document.createElement('div'); el.style.padding='6px'; el.style.display='flex'; el.style.justifyContent='space-between';
+    el.innerHTML = `<div><strong>${escapeHtml(q.title)}</strong> <div class="small-muted">Code: ${q.code}</div></div><div style="display:flex;gap:6px"><button class="btn manage" data-code="${q.code}">Manage</button><button class="outline joinIt" data-code="${q.code}">Open</button></div>`;
+    hostedList.appendChild(el);
+  });
+  Object.values(store.quizzes).forEach(q=>{
+    const el = document.createElement('div'); el.style.padding='6px'; el.style.display='flex'; el.style.justifyContent='space-between';
+    el.innerHTML = `<div><strong>${escapeHtml(q.title)}</strong> <div class="small-muted">Code: ${q.code} — Host: ${escapeHtml(q.host)}</div></div><div style="display:flex;gap:6px"><button class="btn joinIt" data-code="${q.code}">Join</button></div>`;
+    availList.appendChild(el);
+  });
+
+  document.querySelectorAll('.manage').forEach(b=> b.onclick = ()=> renderHostManage(b.dataset.code));
+  document.querySelectorAll('.joinIt').forEach(b=> b.onclick = ()=> joinRoom(b.dataset.code));
+}
+
+// ---------- init ----------
+function escapeHtml(s){ if(!s) return ''; return s.replace?.(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') || s; }
+
+if(!store.currentUser){
+  renderAuth();
+} else {
+  renderApp();
+}
+
+// listen to storage events for multi-tab sync
+window.addEventListener('storage', (e)=>{
+  if(e.key === 'ta_lastSync' || e.key === 'ta_quizzes' || e.key === 'ta_users'){
+    // reload local store and update UI
+    store.users = JSON.parse(localStorage.getItem('ta_users')||'{}');
+    store.quizzes = JSON.parse(localStorage.getItem('ta_quizzes')||'{}');
+    store.currentUser = localStorage.getItem('ta_currentUser') || store.currentUser;
+    setProfile(store.currentUser ? store.users[store.currentUser] : null);
+    // if currently showing host manage or participant view, UI will pick up changes on next poll
+  }
+});
+
+/* small helpful debug: clear storage (commented)
+localStorage.removeItem('ta_users');
+localStorage.removeItem('ta_quizzes');
+localStorage.removeItem('ta_currentUser');
+*/
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #1A1A1A;
+  color: #f5f5f5;
+  font-family: 'Poppins', sans-serif;
+}
