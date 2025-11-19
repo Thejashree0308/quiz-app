@@ -1,18 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-// To simulate players joining, you may want to use a polling or socket logic.
-// For now, we use a placeholder array
-const mockPlayers = ["Alice", "Bob", "Charlie"];
+import axios from "axios";
 
 export default function HostQuiz() {
   const [title, setTitle] = useState("");
-  const [mode, setMode] = useState("solo");
-  const [maxTeam, setMaxTeam] = useState(2);
   const [timerType, setTimerType] = useState("quiz");
   const [timerValue, setTimerValue] = useState(60);
   const [questions, setQuestions] = useState([]);
-  const [players, setPlayers] = useState(mockPlayers); // Replace with live list!
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const addQuestion = () => {
@@ -59,20 +54,57 @@ export default function HostQuiz() {
     }
   };
 
-  const saveQuiz = () => {
-    const code = Math.floor(10000 + Math.random() * 90000).toString();
-    const quizData = {
-      title,
-      mode,
-      maxTeam,
-      timerType,
-      timerValue,
-      questions,
-      code,
-    };
-    localStorage.setItem(`quiz_${code}`, JSON.stringify(quizData));
-    alert(`Quiz saved! Code: ${code}`);
-    navigate(`/quiz/${code}`);
+  const saveQuiz = async () => {
+    if (!title.trim()) {
+      alert("Please enter a quiz title");
+      return;
+    }
+    if (questions.length === 0) {
+      alert("Please add at least one question");
+      return;
+    }
+    
+    // Validate questions
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      if (!q.question || !q.question.trim()) {
+        alert(`Question ${i + 1} is missing text`);
+        return;
+      }
+      if (!q.options || q.options.length < 2) {
+        alert(`Question ${i + 1} needs at least 2 options`);
+        return;
+      }
+      if (!q.correctAnswers || q.correctAnswers.length === 0 || !q.correctAnswers.some(a => a.trim())) {
+        alert(`Question ${i + 1} needs at least one correct answer`);
+        return;
+      }
+    }
+
+    setLoading(true);
+    try {
+      const hostUsername = localStorage.getItem("username") || "Host";
+      const response = await axios.post("http://localhost:5000/api/quiz/save", {
+        hostUsername,
+        title,
+        timerType,
+        timerValue,
+        questions
+      });
+      
+      if (response.data.ok) {
+        const code = response.data.code;
+        alert(`Quiz saved! Code: ${code}`);
+        navigate(`/host-dashboard/${code}`);
+      } else {
+        alert("Failed to save quiz: " + (response.data.error || "Unknown error"));
+      }
+    } catch (error) {
+      console.error("Error saving quiz:", error);
+      alert("Error saving quiz: " + (error.response?.data?.error || error.message));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -227,10 +259,11 @@ export default function HostQuiz() {
 
       <button
         onClick={saveQuiz}
-        className="bg-green-600 px-6 py-3 rounded hover:bg-green-500"
+        disabled={loading}
+        className="bg-green-600 px-6 py-3 rounded hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
         type="button"
       >
-        Save Quiz
+        {loading ? "Saving..." : "Save Quiz"}
       </button>
     </div>
   );
