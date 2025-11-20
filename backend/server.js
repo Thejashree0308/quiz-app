@@ -41,143 +41,7 @@ app.post("/api/user/upload-pic", upload.single("file"), async (req, res) => {
   res.json({ message: "File uploaded successfully", file: req.file.filename });
 });
 
-app.use(express.static(path.join(__dirname, "../frontend/dist")));
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "../frontend/index.html"));
-});
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
-app.post("/api/quiz/save", async (req, res) => {
-  try {
-    const { quizName, mode, maxMembers, questions } = req.body;
-    const code = Math.floor(10000 + Math.random() * 90000); // 5-digit random code
-
-    res.status(200).json({
-      message: "Quiz saved successfully",
-      code,
-      quiz: { quizName, mode, maxMembers, questions },
-    });
-  } catch (err) {
-    res.status(500).json({ message: "Error saving quiz", error: err.message });
-  }
-});
 // helper to generate unique 5-digit code
-async function generateUniqueCode() {
-  for (let i=0;i<10;i++){
-    const code = (Math.floor(10000 + Math.random()*90000)).toString();
-    const exists = await Quiz.findOne({ code }).exec();
-    if(!exists) return code;
-  }
-  throw new Error("Could not generate unique code");
-}
-
-// save quiz (host)
-app.post("/api/quiz/save", async (req,res)=>{
-  try{
-    const { hostUsername, title, timerType, timerValue, questions } = req.body;
-    if(!hostUsername) return res.status(400).json({ error: "hostUsername required" });
-    const code = await generateUniqueCode();
-    const quiz = new Quiz({ hostUsername, title, timerType, timerValue, questions, code, status: "waiting" });
-    await quiz.save();
-    res.json({ ok:true, code, quizId: quiz._id });
-  }catch(err){
-    res.status(500).json({ ok:false, error: err.message });
-  }
-});
-
-// get quiz by code (public info; do not leak answers)
-app.get("/api/quiz/:code", async (req,res)=>{
-  try{
-    const { code } = req.params;
-    const quiz = await Quiz.findOne({ code }).lean().exec();
-    if(!quiz) return res.status(404).json({ ok:false, error:"not found" });
-    const publicQuiz = {
-      hostUsername: quiz.hostUsername,
-      title: quiz.title,
-      timerType: quiz.timerType,
-      timerValue: quiz.timerValue,
-      code: quiz.code,
-      status: quiz.status,
-      questions: quiz.questions.map(q=>({
-        id: q._id,
-        text: q.text,
-        options: q.options.map(o=>o.text),
-        points: q.points
-      }))
-    };
-    res.json({ ok:true, quiz: publicQuiz });
-  }catch(err){ res.status(500).json({ ok:false, error: err.message }); }
-});
-
-// start quiz (host only) -> changes status to running and sets start time
-app.post("/api/quiz/:code/start", async (req,res)=>{
-  try{
-    const { code } = req.params;
-    const quiz = await Quiz.findOne({ code });
-    if(!quiz) return res.status(404).json({ ok:false, error: "not found" });
-    quiz.status = "running";
-    await quiz.save();
-    res.json({ ok:true });
-  }catch(err){ res.status(500).json({ ok:false, error: err.message }); }
-});
-
-// submit answers per user at end (or incrementally); caller should provide timeTakenSeconds
-app.post("/api/quiz/:code/submit", async (req,res)=>{
-  try{
-    const { code } = req.params;
-    const { username, answers, timeTakenSeconds } = req.body;
-    if(!username) return res.status(400).json({ ok:false, error:"username required" });
-    const quiz = await Quiz.findOne({ code }).exec();
-    if(!quiz) return res.status(404).json({ ok:false, error:"quiz not found" });
-    if(quiz.hostUsername === username) return res.status(403).json({ ok:false, error:"host cannot participate" });
-    if(quiz.status === "closed") return res.status(400).json({ ok:false, error:"quiz closed" });
-
-    let total = 0;
-    const answerRecords = [];
-    for(const ans of answers){
-      const q = quiz.questions.id(ans.questionId);
-      if(!q) continue;
-      const correctSet = q.correctAnswers.map(s=>s.trim().toLowerCase());
-      const selectedSet = Array.isArray(ans.selected) ? ans.selected.map(s=>s.trim().toLowerCase()) : [];
-      const isCorrect = selectedSet.every(s => correctSet.includes(s)) && selectedSet.length>0 && selectedSet.length===correctSet.length;
-      let gained = 0;
-      if(isCorrect) gained = q.points || 0;
-      total += gained;
-      answerRecords.push({ questionId: q._id, selected: ans.selected, correct: isCorrect, pointsGained: gained });
-    }
-
-    const submission = new Submission({ quizCode: code, username, answers: answerRecords, totalPoints: total, timeTakenSeconds });
-    await submission.save();
-    res.json({ ok:true, totalPoints: total });
-  }catch(err){ res.status(500).json({ ok:false, error: err.message }); }
-});
-
-// close quiz (host)
-app.post("/api/quiz/:code/close", async (req,res)=>{
-  try{
-    const { code } = req.params;
-    const quiz = await Quiz.findOne({ code });
-    if(!quiz) return res.status(404).json({ ok:false, error:"not found" });
-    quiz.status = "closed";
-    await quiz.save();
-    res.json({ ok:true });
-  }catch(err){ res.status(500).json({ ok:false, error: err.message }); }
-});
-
-// leaderboard for a quiz: rank by points desc, tie-breaker by timeTakenSeconds asc
-app.get("/api/quiz/:code/leaderboard", async (req,res)=>{
-  try{
-    const { code } = req.params;
-    const subs = await Submission.find({ quizCode: code }).lean().exec();
-    const sorted = subs.sort((a,b)=>{
-      if(b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
-      return a.timeTakenSeconds - b.timeTakenSeconds;
-    });
-    const board = sorted.map((s, idx) => ({ rank: idx+1, username: s.username, points: s.totalPoints, time: s.timeTakenSeconds }));
-    res.json({ ok:true, leaderboard: board });
-  }catch(err){ res.status(500).json({ ok:false, error: err.message }); }
-});
 async function generateUniqueCode() {
   for (let i = 0; i < 20; i++) {
     const code = (Math.floor(10000 + Math.random() * 90000)).toString();
@@ -187,6 +51,7 @@ async function generateUniqueCode() {
   throw new Error("unique-code-fail");
 }
 
+// save quiz (host)
 app.post("/api/quiz/save", async (req, res) => {
   try {
     const { hostUsername, title, timerType, timerValue, questions } = req.body;
@@ -201,11 +66,13 @@ app.post("/api/quiz/save", async (req, res) => {
   }
 });
 
+// get quiz by code (public info; do not leak answers)
 app.get("/api/quiz/:code", async (req, res) => {
   try {
     const quiz = await Quiz.findOne({ code: req.params.code }).lean().exec();
     if (!quiz) return res.status(404).json({ ok:false, error: "quiz not found" });
     const publicQuiz = {
+      hostUsername: quiz.hostUsername,
       title: quiz.title,
       timerType: quiz.timerType,
       timerValue: quiz.timerValue,
@@ -294,7 +161,6 @@ app.post("/api/quiz/:code/submit", async (req, res) => {
       const correctSet = q.correctAnswers.map(s => s.trim().toLowerCase()).filter(Boolean);
       const selectedSet = (Array.isArray(ans.selected) ? ans.selected : []).map(s => s.trim().toLowerCase()).filter(Boolean);
 
-      // we consider correct if selectedSet contains exactly the correctSet (order not important)
       const isCorrect = selectedSet.length > 0 && correctSet.length === selectedSet.length && selectedSet.every(s => correctSet.includes(s));
       const gained = isCorrect ? (q.points || 0) : 0;
       totalPoints += gained;
@@ -341,3 +207,11 @@ app.get("/api/quiz/:code/leaderboard", async (req, res) => {
     return res.status(500).json({ ok:false, error: err.message });
   }
 });
+
+app.use(express.static(path.join(__dirname, "../frontend/dist")));
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/index.html"));
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
